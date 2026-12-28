@@ -3,12 +3,21 @@ options:
   bundleIdPrefix: com.ghostmox
   deploymentTarget:
     iOS: "17.0"
+packages:
+  # Real GrandSlam auth + developer-portal + resigning, open source.
+  # Pinned to the revision this code was written against.
+  SideSign:
+    url: https://github.com/SideStore/SideSign.git
+    revision: 752d1ef602aa792a432ffa1e71646dc1ecf7363c
 targets:
   ZLoadIPA:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
     sources: [ZLoadIPA]
+    dependencies:
+      - package: SideSign
+        product: SideSign
     info:
       path: ZLoadIPA/Info.plist
       properties:
@@ -26,8 +35,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ghostmox.zloadipa
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"

@@ -109,12 +109,16 @@ struct ContentView: View {
     @StateObject var store = Store()
     @State var importing = false
     @State var shareItem: IPAItem?
+    @State var itemToSign: IPAItem?
+    @State var selectedTab = 0
 
     var body: some View {
-        TabView {
-            library.tabItem { Label("Library", systemImage: "shippingbox") }
-            settings.tabItem { Label("Anisette", systemImage: "server.rack") }
-            about.tabItem { Label("About", systemImage: "info.circle") }
+        TabView(selection: $selectedTab) {
+            library.tag(0).tabItem { Label("Library", systemImage: "shippingbox") }
+            SigningView(store: store, itemToSign: $itemToSign)
+                .tag(1).tabItem { Label("Sign", systemImage: "signature") }
+            settings.tag(2).tabItem { Label("Anisette", systemImage: "server.rack") }
+            about.tag(3).tabItem { Label("About", systemImage: "info.circle") }
         }
         .tint(.blue)
         .fileImporter(isPresented: $importing,
@@ -137,7 +141,7 @@ struct ContentView: View {
                 }
                 Section("Your IPAs (\(store.items.count))") {
                     if store.items.isEmpty {
-                        Text("No IPAs yet. Import one to keep it here, check its hash, and send it to SideStore / AltStore / LiveContainer.")
+                        Text("No IPAs yet. Import one, then sign it with your Apple ID in the Sign tab.")
                             .foregroundStyle(.secondary)
                     }
                     ForEach(store.items) { item in
@@ -147,8 +151,14 @@ struct ContentView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                             Text("sha256 \(String(item.sha256.prefix(16)))…")
                                 .font(.caption2.monospaced()).foregroundStyle(.secondary)
-                            Button("Send to signer…") { shareItem = item }
-                                .font(.caption)
+                            HStack {
+                                Button("Sign with Apple ID") {
+                                    itemToSign = item
+                                    selectedTab = 1
+                                }
+                                Button("Share…") { shareItem = item }
+                            }
+                            .font(.caption)
                         }
                         .swipeActions {
                             Button(role: .destructive) { store.delete(item) } label: {
@@ -178,7 +188,7 @@ struct ContentView: View {
                     Text(store.status).font(.footnote)
                 }
                 Section {
-                    Text("Only use an anisette server you trust. It takes part in Apple sign-in when signing is added. Default is jkcoxson.")
+                    Text("Only use an anisette server you trust. It takes part in Apple sign-in when you sign an IPA. Default is jkcoxson.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -189,13 +199,13 @@ struct ContentView: View {
     var about: some View {
         NavigationStack {
             List {
-                Section("ZLoadIPA 0.1.0 build 1") {
-                    Text("Open-source IPA library + anisette config, by GhostMox + Dotzy.")
+                Section("ZLoadIPA 0.2.0 build 2") {
+                    Text("Open-source IPA signer by GhostMox + Dotzy. GrandSlam sign-in, certificate, provisioning and resigning use the open-source SideSign library; anisette defaults to jkcoxson.")
                 }
                 Section("Honest limits") {
-                    Text("This build does NOT sign or install IPAs yet, and it never asks for your Apple ID password. Real signing needs Apple developer-services auth (anisette + GrandSlam), a certificate/provisioning flow, and an install route (pairing / LocalDevVPN-style tunnel) — that is the next milestone, not faked here.")
-                    Text("Today: import IPAs, verify size + SHA-256, pick/test your anisette server (jkcoxson by default), and share an IPA to SideStore, AltStore or LiveContainer to sign + install.")
-                    Text("Free Apple ID sideloading still has Apple's limits (7-day expiry, app-ID caps) once signing lands. No certificate trick removes those.")
+                    Text("Signing is real. Installing the signed IPA on this same iPhone is not built yet: that needs a pairing file + tunnel (LocalDevVPN/minimuxer style), which is the next milestone. Until then ZLoadIPA gives you the signed IPA to share/install elsewhere — no fake install button.")
+                    Text("Your Apple ID password is never stored. The anisette identity and signing certificate are kept in the Keychain.")
+                    Text("Free Apple ID sideloading has Apple's limits: 7-day expiry, App ID caps, certificate caps. No trick removes those.")
                 }
             }
             .navigationTitle("About")
