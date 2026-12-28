@@ -21,3 +21,8 @@ strings "$BIN" | grep -i "mac-ani.jkcoxson.com"
 strings "$BIN" | grep -i "Sign in with GrandSlam"
 strings "$BIN" | grep -i "X-Apple-Client-App-Name"
 strings "$BIN" | grep -i "gsa.apple.com"
+strings "$BIN" | grep -i "Install on this iPhone"
+strings "$BIN" | grep -i "Import pairing file"
+strings "$BIN" | grep -i "Refresh all"
+# recording safety: no visible UDID field may ship
+if strings "$BIN" | grep -i "Device UDID"; then echo "visible UDID field found"; exit 1; fi

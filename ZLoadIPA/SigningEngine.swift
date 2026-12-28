@@ -164,6 +164,8 @@ final class SigningEngine: ObservableObject {
     @Published var selectedTeamID: String?
     @Published var twoFactorPrompt: String?
     @Published var lastSignedIPA: URL?
+    @Published var lastSignedBundleID: String?
+    @Published var lastSignedName: String?
     @Published var lastSignedExpiry: Date?
     /// Set when Apple says the team already has the maximum certificates.
     /// The UI must ask before anything is revoked.
@@ -317,20 +319,21 @@ final class SigningEngine: ObservableObject {
 
     // MARK: Sign an IPA
 
-    /// Signs `item` with the signed-in Apple ID and returns the signed IPA
-    /// in Documents/Signed. This really resigns the app; installing it on
-    /// this same iPhone still needs a pairing/tunnel route ZLoadIPA does
-    /// not have yet, so the result is shared/exported, not fake-installed.
-    func sign(item: IPAItem, anisetteURL: URL, deviceUDID: String) async {
-        guard !isBusy else { return }
+    /// Signs `item` with the signed-in Apple ID and saves the signed IPA
+    /// in Documents/Signed. This iPhone's UDID is resolved silently by
+    /// InstallEngine (pairing file / live tunnel fetch, Keychain cache) —
+    /// there is no UDID field and it is never displayed, so the Sign tab
+    /// is safe to screen-record. Returns true only if signing succeeded.
+    @discardableResult
+    func sign(item: IPAItem, anisetteURL: URL) async -> Bool {
+        guard !isBusy else { return false }
         guard let authSession, let team = selectedTeam else {
             status = "sign in first, then sign the IPA"
-            return
+            return false
         }
-        let udid = deviceUDID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !udid.isEmpty else {
-            status = "enter this iPhone's UDID first (iOS does not let apps read it)"
-            return
+        guard let udid = await InstallEngine.shared.currentUDID() else {
+            status = "import a pairing file and check the tunnel first — ZLoadIPA reads this iPhone silently, no UDID typing"
+            return false
         }
         pendingSign = (item, anisetteURL)
         isBusy = true
@@ -391,17 +394,21 @@ final class SigningEngine: ObservableObject {
             try FileManager.default.moveItem(at: packed, to: destination)
 
             lastSignedIPA = destination
+            lastSignedBundleID = app.bundleIdentifier
+            lastSignedName = app.name
             lastSignedExpiry = profiles.first?.expirationDate
             let expiry = lastSignedExpiry.map {
                 " · expires \($0.formatted(date: .abbreviated, time: .omitted))"
             } ?? ""
-            status = "signed \(app.name) for real\(expiry). share it to install — on-device install needs a pairing tunnel ZLoadIPA does not have yet"
+            status = "signed \(app.name) for real\(expiry) — now install it on this iPhone"
+            return true
         } catch {
             if case DeveloperPortalError.tooManyCertificates = error {
                 await offerCertificateRevocation(team: team, session: authSession.session)
             } else {
-                status = "signing failed: \(error.localizedDescription)"
+                status = "signing failed: \(InstallEngine.scrub(error.localizedDescription))"
             }
+            return false
         }
     }
 
@@ -460,7 +467,7 @@ final class SigningEngine: ObservableObject {
 
     /// Only ever called after the user confirms in the UI: revoking a
     /// certificate breaks apps signed with it (for example SideStore's).
-    func revokeCandidateAndRetry(deviceUDID: String) async {
+    func revokeCandidateAndRetry() async {
         guard let candidate = revokeCandidate,
               let authSession, let team = selectedTeam,
               let pending = pendingSign else { return }
@@ -480,6 +487,6 @@ final class SigningEngine: ObservableObject {
             return
         }
         isBusy = false
-        await sign(item: pending.item, anisetteURL: pending.anisetteURL, deviceUDID: deviceUDID)
+        await sign(item: pending.item, anisetteURL: pending.anisetteURL)
     }
 }

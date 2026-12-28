@@ -199,11 +199,11 @@ struct ContentView: View {
     var about: some View {
         NavigationStack {
             List {
-                Section("ZLoadIPA 0.2.0 build 2") {
-                    Text("Open-source IPA signer by GhostMox + Dotzy. GrandSlam sign-in, certificate, provisioning and resigning use the open-source SideSign library; anisette defaults to jkcoxson.")
+                Section("ZLoadIPA 0.3.0 build 3") {
+                    Text("Open-source IPA signer and installer by GhostMox + Dotzy. GrandSlam sign-in, certificate, provisioning and resigning use the open-source SideSign library; on-device install and refresh use the open-source minimuxer library over a pairing-file tunnel; anisette defaults to jkcoxson.")
                 }
                 Section("Honest limits") {
-                    Text("Signing is real. Installing the signed IPA on this same iPhone is not built yet: that needs a pairing file + tunnel (LocalDevVPN/minimuxer style), which is the next milestone. Until then ZLoadIPA gives you the signed IPA to share/install elsewhere — no fake install button.")
+                    Text("Signing, installing and refreshing are real. Install needs a one-time pairing file import and LocalDevVPN on; without the tunnel ZLoadIPA says so and can still share the signed IPA — no fake install button. There is no UDID field: this iPhone is read silently and identifiers are never shown, so the app is safe to screen-record.")
                     Text("Your Apple ID password is never stored. The anisette identity and signing certificate are kept in the Keychain.")
                     Text("Free Apple ID sideloading has Apple's limits: 7-day expiry, App ID caps, certificate caps. No trick removes those.")
                 }
