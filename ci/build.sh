@@ -3,8 +3,21 @@ set -euxo pipefail
 find ZLoadIPA -type f | sort
 brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
 xcodegen generate
+# Pin the whole dependency graph: upstream manifests float on branch
+# dependencies (AnisetteKit/CodeSignKit/GSACryptoKit/RemotePairingKit/
+# libdeflate), so install the committed lockfile into the generated
+# project and refuse any version not in it.
+RESOLVED_DIR=ZLoadIPA.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+mkdir -p "$RESOLVED_DIR"
+cp ci/Package.resolved "$RESOLVED_DIR/Package.resolved"
 # fetch the open-source SideSign package (GrandSlam + signing) and friends
-xcodebuild -project ZLoadIPA.xcodeproj -scheme ZLoadIPA -resolvePackageDependencies
+# A corrupted binary-target download fails checksum verification; clear
+# the package cache and retry once before giving up.
+if ! xcodebuild -project ZLoadIPA.xcodeproj -scheme ZLoadIPA -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile; then
+  echo "package resolution failed, clearing cache and retrying once"
+  rm -rf ~/Library/Caches/org.swift.swiftpm build/SourcePackages
+  xcodebuild -project ZLoadIPA.xcodeproj -scheme ZLoadIPA -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile
+fi
 xcodebuild -project ZLoadIPA.xcodeproj -scheme ZLoadIPA -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
 test -n "$APP"
