@@ -2,7 +2,7 @@
 
 ![ZLoadIPA logo](logo.png)
 
-Open-source IPA signer and installer for iPhone, by GhostMox + Dotzy.
+Open-source IPA signer and installer for iPhone, by GhostMox + Cubey.
 
 **Anisette default: jkcoxson** — `https://mac-ani.jkcoxson.com`
 (also built in: jkcoxson Windows ADI `https://ani.jkcoxson.com`, SideStore,
