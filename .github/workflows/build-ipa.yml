@@ -7,10 +7,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15]
+        runner: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 27 if available
+        run: |
+          selected=""
+          for app in /Applications/Xcode_27*.app /Applications/Xcode27*.app /Applications/Xcode-27*.app; do
+            if [ -d "$app" ]; then selected="$app"; fi
+          done
+          if [ -n "$selected" ]; then
+            sudo xcode-select -s "$selected/Contents/Developer"
+            echo "Selected $selected"
+          else
+            echo "Xcode 27 is not available on this runner; using the default Xcode."
+          fi
+          xcodebuild -version
       - run: xcodebuild -version && bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with:
